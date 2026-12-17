@@ -62,10 +62,14 @@ jobs:
           echo "repo=$REPO" >> "$GITHUB_OUTPUT"
           echo "镜像：$ORG/$REPO:${{ inputs.tag }}"
 
-      # -K 指定 Kraftfile.lobe：rootfs 直接取官方 lobe-chat OCI 镜像展平，
-      # cmd 覆盖为 node server.js。产物：<org>/<repo>:lobe。
+      # 新版 unikraft CLI 没有 -K 旗子（那是老 kraft CLI 的写法），
+      # 所以先把 Kraftfile.lobe 复制成默认 Kraftfile 再构建（只动 runner 里的副本，不提交）。
+      # Kraftfile.lobe：rootfs 直接取官方 lobe-chat OCI 镜像展平，cmd 覆盖为 node server.js。
+      # 产物：<org>/<repo>:lobe，与 xray 主镜像（tag=latest）互不覆盖。
       - name: Build and push LobeChat Unikraft image
-        run: unikraft build -K Kraftfile.lobe . --output ${{ steps.login.outputs.org }}/${{ steps.login.outputs.repo }}:${{ inputs.tag }}
+        run: |
+          cp Kraftfile.lobe Kraftfile
+          unikraft build . --output ${{ steps.login.outputs.org }}/${{ steps.login.outputs.repo }}:${{ inputs.tag }}
 
       # 只做展示：失败不影响已推好的镜像。
       - name: Show image
